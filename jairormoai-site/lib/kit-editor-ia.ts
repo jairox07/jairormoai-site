@@ -5,7 +5,7 @@ import { getStripe } from '@/lib/stripe'
 export const KIT_EDITOR = {
   id: 'kit-editor-ia',
   name: 'Kit Editor IA',
-  description: '12 skills y 7 estilos de video para Claude Code: cortes, mejor toma, subtítulos, gancho, fondo, música y más.',
+  description: '12 skills y 9 estilos de video para Claude Code: cortes, mejor toma, subtítulos, gancho, fondo, música y más.',
   priceCents: 1900,
   currency: 'usd',
   files: {
@@ -18,6 +18,18 @@ export const KIT_EDITOR_DIR = path.join(process.cwd(), 'private', 'skills', 'kit
 
 export type KitFile = keyof typeof KIT_EDITOR.files
 
+/** ¿La sesión es del Kit Editor IA? Por metadata (checkout propio) o por el nombre del producto
+ *  (enlace de pago de Stripe, que no siempre copia la metadata a la sesión). */
+export async function esSesionKit(session: { id: string; metadata?: Record<string, string> | null }): Promise<boolean> {
+  if (session.metadata?.product === KIT_EDITOR.id) return true
+  try {
+    const items = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 5 })
+    return items.data.some((li) => /kit\s*editor/i.test(li.description ?? ''))
+  } catch {
+    return false
+  }
+}
+
 /** Devuelve el correo del comprador si la sesión de Stripe es un pago confirmado del Kit Editor IA. */
 export async function verifyKitPurchase(sessionId: string | null | undefined): Promise<{ ok: true; email: string | null; amount: number } | { ok: false }> {
   if (!sessionId || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return { ok: false }
@@ -25,7 +37,7 @@ export async function verifyKitPurchase(sessionId: string | null | undefined): P
     const session = await getStripe().checkout.sessions.retrieve(sessionId)
     // 'no_payment_required' = sesión completada con un cupón de 100 % (pruebas con amigos); 'unpaid' nunca entra
     const settled = session.payment_status === 'paid' || session.payment_status === 'no_payment_required'
-    if (session.status === 'complete' && settled && session.metadata?.product === KIT_EDITOR.id) {
+    if (session.status === 'complete' && settled && (await esSesionKit(session))) {
       return { ok: true, email: session.customer_details?.email ?? null, amount: session.amount_total ?? 0 }
     }
   } catch {

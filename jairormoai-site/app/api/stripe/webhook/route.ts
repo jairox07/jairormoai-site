@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getStripe } from '@/lib/stripe'
 import { createClient } from '@supabase/supabase-js'
 import { sendEmail } from '@/lib/resend'
-import { KIT_EDITOR, kitPurchaseEmail } from '@/lib/kit-editor-ia'
+import { kitPurchaseEmail, esSesionKit } from '@/lib/kit-editor-ia'
 
 const ADMIN_EMAILS = [
   { email: 'jairo.romo@novotech.mx', name: 'Jairo Romo' },
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     }
 
     // Kit Editor IA: correo al comprador con sus enlaces de descarga
-    if (session.metadata?.product === KIT_EDITOR.id && session.customer_details?.email) {
+    if (session.customer_details?.email && (await esSesionKit(session))) {
       const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin
       await sendEmail({
         to: [{ email: session.customer_details.email, name: session.customer_details.name ?? undefined }],
