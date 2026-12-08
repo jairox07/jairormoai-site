@@ -630,6 +630,18 @@ const UTM_KEYS=['utm_source','utm_medium','utm_campaign'];
 })();
 function utmVal(k){try{return sessionStorage.getItem(k)||''}catch(_){return ''}}
 function cleanRef(v){return String(v).replace(/[^A-Za-z0-9_-]/g,'')}
+/* Medición de origen (anónima): una visita y un clic por sesión, solo utm + página + fecha, sin IP ni cookies */
+function trackOrigen(type){
+  try{
+    const k='kit_ev_'+type;
+    if(sessionStorage.getItem(k)) return;
+    sessionStorage.setItem(k,'1');
+    const body=JSON.stringify({type:type,page:'/kit-editor-ia',source:cleanRef(utmVal('utm_source')),medium:cleanRef(utmVal('utm_medium')),campaign:cleanRef(utmVal('utm_campaign'))});
+    if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/kit-editor-ia/evento',new Blob([body],{type:'application/json'})))){
+      fetch('/api/kit-editor-ia/evento',{method:'POST',headers:{'Content-Type':'application/json'},body:body,keepalive:true}).catch(function(){});
+    }
+  }catch(_){}
+}
 function buildClientRef(){
   const src=cleanRef(utmVal('utm_source')), med=cleanRef(utmVal('utm_medium')), cmp=cleanRef(utmVal('utm_campaign'));
   if(!src&&!med&&!cmp) return 'directo';
@@ -645,6 +657,7 @@ function buildStripeUrl(){
 }
 async function comprar(e){
   e.preventDefault();
+  trackOrigen('buy_click');
   try{window.kitTrack&&kitTrack('InitiateCheckout',{value:19,currency:'USD',content_name:'Kit Editor IA'})}catch(_){}
   const btns=document.querySelectorAll('a.buy');
   btns.forEach(b=>{b.dataset.t=b.textContent;b.textContent='Abriendo pago seguro…';b.style.pointerEvents='none'});
@@ -657,6 +670,7 @@ async function comprar(e){
   }
 }
 document.querySelectorAll('a.buy').forEach(a=>a.addEventListener('click',comprar));
+trackOrigen('visit');
 
 /* Video con sonido */
 const hv=document.getElementById('hv'), snd=document.getElementById('snd');

@@ -4,9 +4,10 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import type { ActivityLog } from '@/lib/types'
+import { UtmPanel } from './UtmPanel'
 
-type TabId = 'overview' | 'users' | 'newsletter' | 'purchases' | 'activity' | 'courses' | 'profile'
-const VALID_TABS: TabId[] = ['overview', 'users', 'newsletter', 'purchases', 'activity', 'courses', 'profile']
+type TabId = 'overview' | 'users' | 'newsletter' | 'purchases' | 'activity' | 'utm' | 'courses' | 'profile'
+const VALID_TABS: TabId[] = ['overview', 'users', 'newsletter', 'purchases', 'activity', 'utm', 'courses', 'profile']
 const PAGE_SIZE = 50
 
 const EVENT_ICONS: Record<string, string> = {
@@ -473,6 +474,7 @@ export function AdminDashboard({ adminEmail, currentTheme, stats, recentActivity
     { id: 'newsletter', label: `Newsletter (${newsletterSubs.length})`, icon: '📧' },
     { id: 'purchases', label: `Compras (${enrollments.length})`, icon: '💳' },
     { id: 'activity', label: 'Actividad', icon: '⚡' },
+    { id: 'utm', label: 'Origen / UTM', icon: '🧭' },
     { id: 'courses', label: 'Cursos', icon: '🎓' },
     { id: 'profile', label: 'Perfil', icon: '⚙️' },
   ] as const
@@ -529,7 +531,7 @@ export function AdminDashboard({ adminEmail, currentTheme, stats, recentActivity
         </div>
 
         {/* Quick Access */}
-        <div className="grid grid-cols-2 lg:grid-cols-7 gap-3 mb-10">
+        <div className="grid grid-cols-2 lg:grid-cols-8 gap-3 mb-10">
           {QUICK_ACCESS.map((s) => (
             <button key={s.id} onClick={() => setActiveTab(s.id as TabId)}
               className={`rounded-xl p-4 transition-all border ${activeTab === s.id ? 'bg-cyan/20 border-cyan/40 ring-2 ring-cyan/30' : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.08]'}`}
@@ -781,6 +783,9 @@ export function AdminDashboard({ adminEmail, currentTheme, stats, recentActivity
             <Pagination page={activityPage} total={activity.length} onChange={setActivityPage} />
           </div>
         )}
+
+        {/* === ORIGEN / UTM === */}
+        {activeTab === 'utm' && <UtmPanel />}
 
         {/* === COURSES === */}
         {activeTab === 'courses' && (
