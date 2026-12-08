@@ -619,13 +619,37 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
 
 <script>
 /* Compra: crea la sesión de Stripe en el servidor y redirige al checkout */
+/* Origen: utm_* -> sessionStorage -> client_reference_id de Stripe */
+const STRIPE_LINK='https://buy.stripe.com/14A6oI7tH1PL1vbe936wE0l';
+const UTM_KEYS=['utm_source','utm_medium','utm_campaign'];
+(function captureUtm(){
+  try{
+    const q=new URLSearchParams(location.search);
+    UTM_KEYS.forEach(k=>{const v=q.get(k); if(v) sessionStorage.setItem(k,v)});
+  }catch(_){}
+})();
+function utmVal(k){try{return sessionStorage.getItem(k)||''}catch(_){return ''}}
+function cleanRef(v){return String(v).replace(/[^A-Za-z0-9_-]/g,'')}
+function buildClientRef(){
+  const src=cleanRef(utmVal('utm_source')), med=cleanRef(utmVal('utm_medium')), cmp=cleanRef(utmVal('utm_campaign'));
+  if(!src&&!med&&!cmp) return 'directo';
+  const ref=[src||'directo',med||'directo'].concat(cmp?[cmp]:[]).join('_');
+  return ref.slice(0,200);
+}
+function buildStripeUrl(){
+  try{
+    const u=new URL(STRIPE_LINK);
+    u.searchParams.set('client_reference_id',buildClientRef());
+    return u.toString();
+  }catch(_){return STRIPE_LINK}
+}
 async function comprar(e){
   e.preventDefault();
   try{window.kitTrack&&kitTrack('InitiateCheckout',{value:19,currency:'USD',content_name:'Kit Editor IA'})}catch(_){}
   const btns=document.querySelectorAll('a.buy');
   btns.forEach(b=>{b.dataset.t=b.textContent;b.textContent='Abriendo pago seguro…';b.style.pointerEvents='none'});
   try{
-    location.href='https://buy.stripe.com/14A6oI7tH1PL1vbe936wE0l';
+    location.href=buildStripeUrl();
     return;
   }catch(err){
     btns.forEach(b=>{b.textContent=b.dataset.t;b.style.pointerEvents=''});
