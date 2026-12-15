@@ -63,6 +63,7 @@ export function kitPurchaseEmail(siteUrl: string, sessionId: string): string {
 <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
 <tr><td style="height:5px;background:linear-gradient(90deg,#00A3FF,#6B21A8,#FF00FF);border-radius:3px;"></td></tr>
 <tr><td style="padding:28px 0 20px;text-align:center;font-weight:800;font-size:18px;color:#fff;">jairoromo<span style="color:#FF00FF;">.ai</span></td></tr>
+<tr><td style="padding:0 0 20px;"><img src="${siteUrl.replace(/\/$/, '')}/kit-editor-ia/email-header.jpg" width="600" alt="Kit Editor IA 3.0" style="display:block;width:100%;max-width:600px;height:auto;border-radius:16px;border:0;"></td></tr>
 <tr><td style="background:#0E0B1A;border:1px solid rgba(255,0,255,.25);border-radius:20px;padding:40px 32px;">
   <p style="margin:0 0 8px;font-family:monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#00A3FF;">Pago confirmado</p>
   <h1 style="margin:0 0 14px;font-size:28px;font-weight:900;color:#fff;line-height:1.2;">Tu Kit Editor IA está listo</h1>
