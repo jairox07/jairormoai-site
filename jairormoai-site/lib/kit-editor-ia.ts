@@ -25,7 +25,8 @@ export async function esSesionKit(session: { id: string; metadata?: Record<strin
   try {
     const items = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 5 })
     return items.data.some((li) => /kit\s*editor/i.test(li.description ?? ''))
-  } catch {
+  } catch (err) {
+    console.error('[kit] esSesionKit falló', session.id, err instanceof Error ? err.message : err)
     return false
   }
 }
@@ -40,8 +41,9 @@ export async function verifyKitPurchase(sessionId: string | null | undefined): P
     if (session.status === 'complete' && settled && (await esSesionKit(session))) {
       return { ok: true, email: session.customer_details?.email ?? null, amount: session.amount_total ?? 0 }
     }
-  } catch {
+  } catch (err) {
     // sesión inexistente o error de Stripe
+    console.error('[kit] verifyKitPurchase falló', err instanceof Error ? err.message : err)
   }
   return { ok: false }
 }
