@@ -70,15 +70,30 @@ export async function POST(request: Request) {
       }).catch(() => {})
     }
 
+    // Aviso interno: quién compró, qué, cuánto, con qué cupón y de dónde vino
+    let producto = session.metadata?.courseSlug ?? session.metadata?.productName ?? ''
+    let cupon = ''
+    try {
+      const items = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 5 })
+      if (!producto) producto = items.data.map((li) => li.description).filter(Boolean).join(' + ')
+      const sd = await getStripe().checkout.sessions.retrieve(session.id, { expand: ['discounts.promotion_code'] })
+      const d = sd.discounts?.[0]
+      const promo = d && typeof d.promotion_code === 'object' && d.promotion_code ? d.promotion_code.code : ''
+      cupon = promo
+    } catch (err) {
+      console.error('[webhook] no pude leer line items/cupón', session.id, err instanceof Error ? err.message : err)
+    }
+    if (!producto) producto = 'producto (sin nombre)'
     const fecha = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })
     const customerEmail = session.customer_details?.email ?? session.metadata?.userEmail ?? 'desconocido'
-    const monto = session.amount_total ? `$${(session.amount_total / 100).toFixed(2)} ${(session.currency ?? 'usd').toUpperCase()}` : 'desconocido'
-    const producto = session.metadata?.courseSlug ?? session.metadata?.productName ?? 'producto'
+    const nombre = session.customer_details?.name ?? ''
+    const monto = `$${((session.amount_total ?? 0) / 100).toFixed(2)} ${(session.currency ?? 'usd').toUpperCase()}`
+    const origen = session.client_reference_id || 'directo'
     sendEmail({
       to: ADMIN_EMAILS,
       subject: `💰 Compra: ${producto} — ${customerEmail}`,
-      htmlContent: `<p>Nueva compra completada:</p><ul><li><b>Usuario:</b> ${customerEmail}</li><li><b>Producto:</b> ${producto}</li><li><b>Monto:</b> ${monto}</li><li><b>Fecha:</b> ${fecha}</li><li><b>Sesión Stripe:</b> ${session.id}</li></ul>`,
-    }).catch(() => {})
+      htmlContent: `<p>Nueva compra completada:</p><ul><li><b>Comprador:</b> ${customerEmail}${nombre ? ` (${nombre})` : ''}</li><li><b>Producto:</b> ${producto}</li><li><b>Monto pagado:</b> ${monto}${cupon ? ` — cupón ${cupon}` : ''}</li><li><b>Origen:</b> ${origen}</li><li><b>Fecha:</b> ${fecha}</li><li><b>Sesión Stripe:</b> ${session.id}</li></ul>`,
+    }).catch((err) => console.error('[webhook] aviso interno falló', err))
   }
 
   return NextResponse.json({ received: true })
