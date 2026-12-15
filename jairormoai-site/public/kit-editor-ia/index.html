@@ -77,6 +77,7 @@ nav.top::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;bac
 @media(max-width:760px){.navlinks a.l{display:none}}
 
 /* HERO */
+.kit-banner{padding-top:clamp(16px,3vw,32px)}.kit-banner img{display:block;width:100%;height:auto;border-radius:22px;border:1px solid rgba(255,0,255,.25);box-shadow:0 10px 60px rgba(255,0,255,.18)}
 .hero{padding-block:clamp(40px,6vw,80px) clamp(48px,7vw,96px)}
 .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,64px);align-items:center}
 .hero-copy{display:flex;flex-direction:column;gap:22px;min-width:0}
@@ -279,6 +280,9 @@ footer .row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
 </nav>
 
 <main id="inicio">
+  <!-- BANNER -->
+  <div class="wrap kit-banner"><img src="/kit-editor-ia/header.jpg" width="2000" height="857" alt="Kit Editor IA 3.0: editor de video con IA para Claude, con cortes, subtítulos, música y efectos" fetchpriority="high"></div>
+
   <!-- HERO -->
   <section class="hero">
     <div class="wrap hero-grid">
